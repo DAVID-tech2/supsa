@@ -5,11 +5,12 @@ import {
   MAX_UPLOAD_SIZE_MB,
   uploadMediaFile,
 } from '../../lib/api';
+import { formatFileSize } from '../../lib/bpharmTaxonomy';
 
 interface MediaUploadInputProps {
   label: string;
   value: string;
-  onChange: (url: string, fileName?: string) => void;
+  onChange: (url: string, fileName?: string, fileSize?: string) => void;
   folder?: string;
   accept?: string;
   placeholder?: string;
@@ -44,7 +45,7 @@ export const MediaUploadInput: React.FC<MediaUploadInputProps> = ({
     setUploading(true);
     try {
       const res = await uploadMediaFile(file, folder);
-      onChange(res.url, res.fileName);
+      onChange(res.url, res.fileName, formatFileSize(file.size));
       setUploadedNotice(`Uploaded (${res.provider})`);
     } catch (err) {
       setError((err as Error).message || 'Upload failed.');

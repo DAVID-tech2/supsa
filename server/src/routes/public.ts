@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { asyncHandler } from '../middleware/errorHandler.js';
+import { optionalAuth } from '../middleware/auth.js';
 import type {
   Announcement,
   AssociationEvent,
@@ -184,23 +185,36 @@ publicRouter.get(
 
 publicRouter.get(
   '/resources',
-  asyncHandler(async (_req, res) => {
+  optionalAuth,
+  asyncHandler(async (req, res) => {
     const [docs, lib] = await Promise.all([
       listCollection<OfficialDocument>('documents'),
       listCollection<LibraryResource>('libraryResources'),
     ]);
+    const isAuthenticated = Boolean(req.user);
+    const publishedMaterials = lib
+      .filter((l) => l.status === 'published')
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+      .map((l) => {
+        const isPublic =
+          l.accessLevel === 'public' ||
+          l.visibility === 'public' ||
+          (!l.accessLevel && !l.visibility && l.category.toLowerCase().includes('public'));
+        const accessLevel: 'public' | 'members_only' = isPublic ? 'public' : 'members_only';
+        const locked = !isPublic && !isAuthenticated;
+        return {
+          ...l,
+          accessLevel,
+          locked,
+          fileUrl: locked ? '' : l.fileUrl,
+        };
+      });
+
     res.json({
       documents: docs
         .filter((d) => d.visibility === 'public')
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-      publicMaterials: lib
-        .filter(
-          (l) =>
-            l.status === 'published' &&
-            (l.visibility === 'public' ||
-              (!l.visibility && l.category.toLowerCase().includes('public')))
-        )
-        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
+      publicMaterials: publishedMaterials,
     });
   })
 );

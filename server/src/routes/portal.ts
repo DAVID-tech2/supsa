@@ -252,12 +252,18 @@ const libraryUploadSchema = z.object({
   title: z.string().trim().min(3),
   description: z.string().trim().min(3),
   category: z.string().trim().min(2),
-  courseUnit: z.string().trim().min(2),
+  subtopic: z.string().trim().optional().default(''),
+  resourceType: z.string().trim().optional().default('Textbook / Reference'),
+  academicYear: z.string().trim().optional().default('General / All Years'),
+  semester: z.string().trim().optional().default('N/A'),
+  courseUnit: z.string().trim().optional().default(''),
   fileUrl: z.string().trim().min(1),
   fileName: z.string().trim().min(1),
   fileType: z.string().trim().default('PDF'),
+  fileSize: z.string().trim().optional().default(''),
   status: z.enum(['draft', 'published']).default('published'),
-  visibility: z.enum(['public', 'members']).default('members'),
+  visibility: z.enum(['public', 'members']).optional(),
+  accessLevel: z.enum(['public', 'members_only']).optional(),
 });
 
 portalRouter.post(
@@ -276,12 +282,19 @@ portalRouter.post(
     }
 
     const parsed = libraryUploadSchema.parse(req.body);
+    const resolvedAccess: 'public' | 'members_only' =
+      parsed.accessLevel || (parsed.visibility === 'public' ? 'public' : 'members_only');
+    const resolvedVisibility: 'public' | 'members' =
+      resolvedAccess === 'public' ? 'public' : 'members';
     const now = new Date().toISOString();
     const item: LibraryResource = {
       id: generateId(),
       ...parsed,
+      accessLevel: resolvedAccess,
+      visibility: resolvedVisibility,
       uploadedByUid: user.uid,
       uploadedByName: user.fullName,
+      uploadedAt: now,
       publishedAt: parsed.status === 'published' ? now : undefined,
       updatedAt: now,
     };

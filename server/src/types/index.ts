@@ -185,14 +185,21 @@ export interface LibraryResource {
   title: string;
   description: string;
   category: string;
+  subtopic?: string;
+  resourceType?: string;
+  academicYear?: string;
+  semester?: string;
   courseUnit: string;
   fileUrl: string;
   fileName: string;
   fileType: string;
+  fileSize?: string;
   status: PublishStatus;
   visibility?: 'public' | 'members';
+  accessLevel?: 'public' | 'members_only';
   uploadedByUid: string;
   uploadedByName: string;
+  uploadedAt?: string;
   publishedAt?: string;
   updatedAt: string;
 }
