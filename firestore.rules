@@ -1,0 +1,431 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — SUPSA Platform
+// ===============================================================
+//
+// Sensitive writes (account provisioning, CSV import, finance ledger,
+// secret ballot casting, audit logging, ImageKit signing, Pharmify RAG)
+// execute exclusively via the Express.js backend using Firebase Admin SDK.
+//
+// Custom Auth Claims on request.auth.token:
+//   - role: 'student' | 'lecturer' | 'admin' | 'super_admin'
+//   - memberType: 'student' | 'lecturer'
+//   - verified: boolean
+//   - accountStatus: 'active' | 'suspended'
+//
+// Collection: users
+// Document ID: {uid} (1:1 with Firebase Auth uid)
+// Fields:
+//   - id: string (immutable)
+//   - uid: string (immutable)
+//   - identifier: string (immutable — Reg No or Lecturer ID)
+//   - email: string (immutable)
+//   - fullName: string (immutable)
+//   - role: string (immutable on client)
+//   - memberType: string (immutable)
+//   - permissions: list<string> (immutable on client)
+//   - accountStatus: string (immutable on client)
+//   - mustChangePassword: bool (immutable on client)
+//   - passwordHash / tempPasswordHash: string | null (immutable on client)
+//   - phone: string | null (optional, max 30 chars; client-editable)
+//   - bio: string | null (optional, max 1000 chars; client-editable)
+//   - photoUrl: string | null (optional, http(s) URL max 2048 chars or ''; client-editable)
+//   - createdAt: string | timestamp (immutable)
+//   - updatedAt: string | timestamp (client-editable on own profile)
+//
+// Collection: students
+// Document ID: {studentId}
+// Fields: id, uid, registrationNumber, fullName, program, yearOfStudy,
+//   classGroup, email, phone, membershipVerified, subscriptionStatus,
+//   accountStatus, photoUrl, bio, createdAt, updatedAt (read own via get only)
+//
+// Collection: lecturers
+// Document ID: {lecturerId}
+// Fields: id, uid, lecturerId, fullName, title, department, email, phone,
+//   accountStatus, photoUrl, bio, createdAt, updatedAt (read own via get only)
+//
+// Collection: leadership
+// Document ID: {id}
+// Fields: id, position, name, academicYear, order, photoUrl, bio,
+//   description, isPublished (bool), updatedAt (public read when isPublished == true)
+//
+// Collection: announcements
+// Document ID: {id}
+// Fields: id, title, content, audience ('public'|'portal'|'both'),
+//   status ('draft'|'published'), isActiveTicker, imageUrl, authorId,
+//   authorName, publishedAt, createdAt, updatedAt
+//
+// Collections: news, blogArticles, events
+// Document ID: {id}
+// Fields: status ('draft'|'published'), plus public article/event fields
+//
+// Collection: platformSettings
+// Document ID: {docId} ('homepage' | 'statistics' | 'publicSite' public; others denied)
+//
+// Collections: timetables, libraryResources
+// Document ID: {id}
+// Fields: status ('draft'|'published'), academic/resource fields
+//
+// Collection: notifications
+// Document ID: {id}
+// Fields:
+//   - id: string (immutable)
+//   - recipientUid: string ('ALL_MEMBERS' | 'STUDENTS' | 'LECTURERS' | <uid>, immutable)
+//   - title: string (immutable)
+//   - message: string (immutable)
+//   - type: string (immutable)
+//   - relatedId: string (immutable)
+//   - readBy: list<string> (optional; client-editable by recipientUid, max 1 item == uid)
+//   - readByUids: list<string> (immutable on client)
+//   - isRead: bool (optional; client-editable by recipientUid)
+//   - createdAt: string | timestamp (immutable)
+//
+// Collection: documents
+// Document ID: {id}
+// Fields: visibility ('public'|'members'|'executive'), metadata & fileUrl
+//
+// Collections: elections, electionPositions, electionCandidates
+// Document ID: {electionId} / {id}
+// Fields: elections.status ('draft'|'open'|'closed'); positions & candidates
+//   link via electionId
+//
+// Collection: electionVoterRecords
+// Document ID: {electionId}_{uid}
+// Fields: electionId, uid, votedAt (get own record only; no list, no writes)
+//
+// Collection: electionBallots (SECRET BALLOT — zero client access)
+// Collections: financeTransactions, subscriptions, emailSubscribers,
+//   pharmifyDocuments, pharmifyChunks, administrativeLogs (Admin SDK only)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user's account claim is active
+    function isActiveAccount() {
+      return isAuthenticated() &&
+             request.auth.token.accountStatus == 'active';
+    }
+
+    // Check if the authenticated user is both active and verified
+    function isVerifiedActiveMember() {
+      return isActiveAccount() &&
+             request.auth.token.verified == true;
+    }
+
+    // Check if user owns the resource by document ID
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Check if user owns the resource based on document's uid field
+    function isDocOwner() {
+      return isAuthenticated() &&
+             resource != null &&
+             resource.data.uid == request.auth.uid;
+    }
+
+    // Verify UID hasn't been tampered with on create
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+             request.resource.data.uid == request.auth.uid;
+    }
+
+    // Ensure uid field is not modified on update
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+             request.resource.data.uid == resource.data.uid;
+    }
+
+    // Validate required fields exist
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate string length
+    function validStringLength(field, minLen, maxLen) {
+      return request.resource.data[field] is string &&
+             request.resource.data[field].size() >= minLen &&
+             request.resource.data[field].size() <= maxLen;
+    }
+
+    // Validate URL format (must start with https:// or http://)
+    function isValidUrl(url) {
+      return url is string &&
+             url.size() <= 2048 &&
+             (url.matches("^https://.*") || url.matches("^http://.*"));
+    }
+
+    // Validate email format
+    function isValidEmail(email) {
+      return email is string &&
+             email.size() <= 320 &&
+             email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    // Validate ISO 8601 date string format (YYYY-MM-DDTHH:MM:SS)
+    function isValidDateString(dateStr) {
+      return dateStr is string &&
+             dateStr.size() <= 40 &&
+             dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*Z?$");
+    }
+
+    // Validate that a list is a list and enforces size limits
+    function isValidList(list, maxSize) {
+      return list is list && list.size() <= maxSize;
+    }
+
+    // Validate optional string (if present, must be string and within length)
+    function isValidOptionalString(field, minLen, maxLen) {
+      return !(field in request.resource.data) ||
+             (request.resource.data[field] is string &&
+              request.resource.data[field].size() >= minLen &&
+              request.resource.data[field].size() <= maxLen);
+    }
+
+    // Validate that the document contains only the allowed fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate that immutable fields have not been modified on update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Check whether a referenced election exists and is open or closed
+    function isElectionOpenOrClosed(electionId) {
+      return electionId is string &&
+             electionId.size() > 0 &&
+             electionId.size() <= 128 &&
+             exists(/databases/$(database)/documents/elections/$(electionId)) &&
+             get(/databases/$(database)/documents/elections/$(electionId)).data.status in ['open', 'closed'];
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    // Validate self-service non-privileged profile updates on users/{uid}
+    function isValidUserProfileUpdate() {
+      let editableFields = ['phone', 'bio', 'photoUrl', 'updatedAt'];
+      let immutableFields = [
+        'id', 'uid', 'identifier', 'email', 'fullName', 'role',
+        'memberType', 'permissions', 'accountStatus',
+        'mustChangePassword', 'passwordHash', 'tempPasswordHash', 'createdAt'
+      ];
+      let changedKeys = request.resource.data.diff(resource.data).affectedKeys();
+
+      return changedKeys.hasOnly(editableFields) &&
+             areImmutableFieldsUnchanged(immutableFields) &&
+             uidNotModified() &&
+             (!('phone' in request.resource.data) ||
+              request.resource.data.phone == null ||
+              (request.resource.data.phone is string &&
+               request.resource.data.phone.size() <= 30)) &&
+             (!('bio' in request.resource.data) ||
+              request.resource.data.bio == null ||
+              (request.resource.data.bio is string &&
+               request.resource.data.bio.size() <= 1000)) &&
+             (!('photoUrl' in request.resource.data) ||
+              request.resource.data.photoUrl == null ||
+              request.resource.data.photoUrl == '' ||
+              isValidUrl(request.resource.data.photoUrl)) &&
+             (!('updatedAt' in changedKeys) ||
+              (request.resource.data.updatedAt is timestamp &&
+               request.resource.data.updatedAt == request.time) ||
+              isValidDateString(request.resource.data.updatedAt));
+    }
+
+    // Validate recipient read-status updates on notifications/{id}
+    function isValidNotificationUpdate() {
+      let editableFields = ['readBy', 'isRead'];
+      let immutableFields = [
+        'id', 'recipientUid', 'title', 'message',
+        'type', 'relatedId', 'readByUids', 'createdAt'
+      ];
+      let changedKeys = request.resource.data.diff(resource.data).affectedKeys();
+
+      return changedKeys.hasOnly(editableFields) &&
+             areImmutableFieldsUnchanged(immutableFields) &&
+             (!('isRead' in request.resource.data) ||
+              request.resource.data.isRead is bool) &&
+             (!('readBy' in request.resource.data) ||
+              (isValidList(request.resource.data.readBy, 1) &&
+               request.resource.data.readBy.hasOnly([request.auth.uid])));
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // 1. User accounts (1:1 with Firebase Auth uid)
+    match /users/{uid} {
+      allow get: if isActiveAccount() && isOwner(uid);
+      allow list: if false;
+      allow update: if isActiveAccount() &&
+                       isOwner(uid) &&
+                       isValidUserProfileUpdate();
+      allow create, delete: if false;
+    }
+
+    // 2. Verified pharmacy student registry (PII — owner get only)
+    match /students/{studentId} {
+      allow get: if isDocOwner();
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    // 3. Authorized pharmacy lecturers registry (PII — owner get only)
+    match /lecturers/{lecturerId} {
+      allow get: if isDocOwner();
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    // 4. SUPSA Executive Cabinet register (public when published)
+    match /leadership/{id} {
+      allow read: if resource.data.isPublished == true;
+      allow write: if false;
+    }
+
+    // 5. Ticker & portal/public announcements
+    match /announcements/{id} {
+      allow read: if resource.data.status == 'published' && (
+        resource.data.audience in ['public', 'both'] ||
+        (isActiveAccount() && resource.data.audience in ['portal', 'both'])
+      );
+      allow write: if false;
+    }
+
+    // 6. Editorial news, academic blog articles, and association events
+    match /news/{id} {
+      allow read: if resource.data.status == 'published';
+      allow write: if false;
+    }
+
+    match /blogArticles/{id} {
+      allow read: if resource.data.status == 'published';
+      allow write: if false;
+    }
+
+    match /events/{id} {
+      allow read: if resource.data.status == 'published';
+      allow write: if false;
+    }
+
+    match /projects/{id} {
+      allow read: if resource.data.isPublished == true;
+      allow write: if false;
+    }
+
+    // 7. Public site configuration & homepage settings
+    match /platformSettings/{docId} {
+      allow read: if docId in ['homepage', 'statistics', 'publicSite'];
+      allow write: if false;
+    }
+
+    // 8. Academic timetables & library resources (active members only)
+    match /timetables/{id} {
+      allow read: if isActiveAccount() && resource.data.status == 'published';
+      allow write: if false;
+    }
+
+    match /libraryResources/{id} {
+      allow read: if isActiveAccount() && resource.data.status == 'published';
+      allow write: if false;
+    }
+
+    // 9. Member notifications
+    match /notifications/{id} {
+      allow get, list: if isActiveAccount() && (
+        resource.data.recipientUid == request.auth.uid ||
+        resource.data.recipientUid == 'ALL_MEMBERS'
+      );
+      allow update: if isActiveAccount() &&
+                       resource != null &&
+                       resource.data.recipientUid == request.auth.uid &&
+                       isValidNotificationUpdate();
+      allow create, delete: if false;
+    }
+
+    // 10. Official association & academic documents
+    match /documents/{id} {
+      allow read: if resource.data.visibility == 'public' ||
+                     (isActiveAccount() && resource.data.visibility == 'members');
+      allow write: if false;
+    }
+
+    // 11. Elections, positions, and candidates (verified active members only)
+    match /elections/{electionId} {
+      allow read: if isVerifiedActiveMember() &&
+                     resource.data.status in ['open', 'closed'];
+      allow write: if false;
+    }
+
+    match /electionPositions/{id} {
+      allow read: if isVerifiedActiveMember() &&
+                     isElectionOpenOrClosed(resource.data.electionId);
+      allow write: if false;
+    }
+
+    match /electionCandidates/{id} {
+      allow read: if isVerifiedActiveMember() &&
+                     isElectionOpenOrClosed(resource.data.electionId);
+      allow write: if false;
+    }
+
+    // 12. Voter participation records (own get only; prevents enumeration)
+    match /electionVoterRecords/{id} {
+      allow get: if isDocOwner();
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    // 13. Secret ballots — strictly inaccessible from all clients
+    match /electionBallots/{id} {
+      allow read, write: if false;
+    }
+
+    // 14. Backend-only collections (strictly Admin SDK with Express RBAC)
+    match /financeTransactions/{id} {
+      allow read, write: if false;
+    }
+
+    match /subscriptions/{id} {
+      allow read, write: if false;
+    }
+
+    match /emailSubscribers/{id} {
+      allow read, write: if false;
+    }
+
+    match /pharmifyDocuments/{id} {
+      allow read, write: if false;
+    }
+
+    match /pharmifyChunks/{id} {
+      allow read, write: if false;
+    }
+
+    match /administrativeLogs/{id} {
+      allow read, write: if false;
+    }
+
+    // 15. Default deny catch-all for all other paths and subcollections
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
