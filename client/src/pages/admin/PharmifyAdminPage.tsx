@@ -23,7 +23,7 @@ export default function PharmifyAdminPage() {
       const list = await apiRequest<PharmifyDocument[]>('/admin/pharmify/docs');
       setDocs(Array.isArray(list) ? list : []);
     } catch (err) {
-      setError((err as Error).message || 'Failed to load Pharmify knowledge documents.');
+      setError((err as Error).message || 'Failed to load Mr Supsa knowledge documents.');
     } finally {
       setLoading(false);
     }
@@ -53,7 +53,7 @@ export default function PharmifyAdminPage() {
   };
 
   const removeDoc = async (id: string) => {
-    if (!window.confirm('Remove this document and its RAG chunks from Pharmify?')) return;
+    if (!window.confirm('Remove this document and its RAG chunks from Mr Supsa?')) return;
     try {
       await apiRequest(`/admin/pharmify/docs/${id}`, { method: 'DELETE' });
       await loadDocs();
@@ -67,7 +67,7 @@ export default function PharmifyAdminPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="font-display font-bold text-2xl text-[#0B2241]">
-            Pharmify AI — RAG Knowledge Base
+            Mr Supsa AI — RAG Knowledge Base
           </h1>
           <p className="text-sm text-slate-600 mt-1">
             Index SUPSA constitutions, policies, FAQs, and pharmacy academic briefs with role-based access filtering.
@@ -84,7 +84,7 @@ export default function PharmifyAdminPage() {
       <div className="rounded-2xl bg-[#F0F9FF] border border-[#E0F2FE] p-4 flex items-start gap-3 text-xs text-slate-700">
         <Sparkles className="w-4 h-4 text-[#D99B26] shrink-0 mt-0.5" />
         <p>
-          Documents added here are automatically chunked and embedded (Gemini primary + keyword hybrid fallback). Pharmify enforces the configured access level (Public, Student, Lecturer, or Admin) before answering any prompt.
+          Documents added here are automatically chunked and embedded (Gemini primary + keyword hybrid fallback). Mr Supsa enforces the configured access level (Public, Student, Lecturer, or Admin) before answering any prompt.
         </p>
       </div>
 
@@ -158,7 +158,7 @@ export default function PharmifyAdminPage() {
           >
             <div className="flex items-center justify-between mb-4">
               <h2 className="font-display font-bold text-lg text-[#0B2241]">
-                Index Pharmify Knowledge Document
+                Index Mr Supsa Knowledge Document
               </h2>
               <button onClick={() => setModalOpen(false)} className="text-slate-400">
                 <X className="w-4 h-4" />
@@ -249,7 +249,7 @@ export default function PharmifyAdminPage() {
                   disabled={saving}
                   className="px-4 py-2 rounded-lg text-xs font-semibold bg-[#00AEEF] text-white"
                 >
-                  {saving ? 'Chunking & Indexing...' : 'Index into Pharmify'}
+                  {saving ? 'Chunking & Indexing...' : 'Index into Mr Supsa'}
                 </button>
               </div>
             </form>

@@ -22,7 +22,7 @@ export const PharmifyWidget: React.FC = () => {
       id: 'welcome',
       role: 'assistant',
       content:
-        'Hello! I am Pharmify, the SUPSA AI Assistant. Ask me about Seeta University Pharmacy Students Association leadership, vision & mission, official notices, or your authorized portal information.',
+        'Hello! I am Mr Supsa, the SUPSA AI Assistant. Ask me about Seeta University Pharmacy Students Association leadership, vision & mission, official notices, or your authorized portal information.',
     },
   ]);
 
@@ -80,7 +80,7 @@ export const PharmifyWidget: React.FC = () => {
         },
       ]);
     } catch (err) {
-      setError((err as Error).message || 'Unable to reach Pharmify right now.');
+      setError((err as Error).message || 'Unable to reach Mr Supsa right now.');
     } finally {
       setLoading(false);
     }
@@ -91,7 +91,7 @@ export const PharmifyWidget: React.FC = () => {
       {open && (
         <div
           role="dialog"
-          aria-label="Pharmify AI Assistant"
+          aria-label="Mr Supsa AI Assistant"
           className="fixed bottom-24 right-4 sm:right-6 z-50 w-[calc(100vw-2rem)] sm:w-[400px] max-h-[75vh] flex flex-col rounded-2xl border border-[#E2E8F0] bg-white shadow-2xl overflow-hidden"
         >
           {/* Header */}
@@ -102,7 +102,7 @@ export const PharmifyWidget: React.FC = () => {
               </div>
               <div>
                 <h3 className="font-display font-bold text-sm tracking-wide">
-                  Pharmify AI
+                  Mr Supsa
                 </h3>
                 <p className="text-[11px] text-[#E0F2FE]/80 flex items-center gap-1">
                   <ShieldCheck className="w-3 h-3 text-[#00AEEF]" />
@@ -113,7 +113,7 @@ export const PharmifyWidget: React.FC = () => {
             <button
               type="button"
               onClick={() => setOpen(false)}
-              aria-label="Close Pharmify"
+              aria-label="Close Mr Supsa"
               className="rounded-lg p-1.5 text-slate-300 hover:bg-white/10 hover:text-white transition"
             >
               <X className="w-4 h-4" />
@@ -180,7 +180,7 @@ export const PharmifyWidget: React.FC = () => {
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask Pharmify about SUPSA..."
+              placeholder="Ask Mr Supsa about SUPSA..."
               className="flex-1 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-sm text-[#0B2241] focus:border-[#00AEEF] focus:bg-white focus:outline-none"
             />
             <button
@@ -199,7 +199,7 @@ export const PharmifyWidget: React.FC = () => {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        aria-label={open ? 'Close Pharmify AI Assistant' : 'Open Pharmify AI Assistant'}
+        aria-label={open ? 'Close Mr Supsa AI Assistant' : 'Open Mr Supsa AI Assistant'}
         className="pharmify-glow-btn fixed bottom-5 right-5 sm:bottom-6 sm:right-6 z-50 w-14 h-14 rounded-full bg-gradient-to-br from-[#FCD34D] via-[#F59E0B] to-[#B45309] text-[#0B2241] flex items-center justify-center border-2 border-[#FEF3C7] hover:scale-105 transition-transform focus:outline-none focus:ring-4 focus:ring-[#F59E0B]/40"
       >
         {open ? (

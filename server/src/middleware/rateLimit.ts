@@ -24,6 +24,6 @@ export const pharmifyLimiter = rateLimit({
   standardHeaders: 'draft-8',
   legacyHeaders: false,
   message: {
-    error: 'Pharmify rate limit reached. Please wait a few minutes before sending another question.',
+    error: 'Mr Supsa rate limit reached. Please wait a few minutes before sending another question.',
   },
 });

@@ -343,7 +343,7 @@ export async function queryPharmify(params: {
     ? `Authenticated ${user.role} (${user.fullName}, identifier ${user.identifier})`
     : 'Public visitor (public SUPSA information only)';
 
-  const systemPrompt = `You are Pharmify, the official AI assistant of the Seeta University Pharmacy Students Association (SUPSA).
+  const systemPrompt = `You are Mr Supsa, the official AI assistant of the Seeta University Pharmacy Students Association (SUPSA).
 Current user context: ${accessSummary}.
 
 STRICT GROUNDING RULES:

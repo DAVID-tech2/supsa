@@ -1342,7 +1342,7 @@ adminRouter.delete(
   requirePermission('manage_pharmify'),
   asyncHandler(async (req, res) => {
     await removePharmifyDocument(String(req.params.id));
-    res.json({ message: 'Pharmify knowledge document removed.' });
+    res.json({ message: 'Mr Supsa knowledge document removed.' });
   })
 );
 

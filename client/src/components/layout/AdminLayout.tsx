@@ -80,7 +80,7 @@ const navSections: NavSection[] = [
     title: 'Platform & AI',
     items: [
       { label: 'Website Media & Settings', to: '/admin/settings', icon: Settings, permission: 'manage_settings' },
-      { label: 'Pharmify Knowledge Base', to: '/admin/pharmify', icon: Bot, permission: 'manage_pharmify' },
+      { label: 'Mr Supsa Knowledge Base', to: '/admin/pharmify', icon: Bot, permission: 'manage_pharmify' },
       { label: 'Activity Audit Logs', to: '/admin/audit-logs', icon: Activity, permission: 'view_audit_logs' },
       { label: 'Admin Roles & RBAC', to: '/admin/accounts', icon: Shield, superAdminOnly: true },
     ],
