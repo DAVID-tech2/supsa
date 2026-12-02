@@ -14,6 +14,7 @@ export function initFirebaseAdmin(): void {
       admin.initializeApp({
         credential: admin.credential.cert(serviceAccount),
       });
+      admin.firestore().settings({ ignoreUndefinedProperties: true });
       firebaseEnabled = true;
       console.log('[Firebase Admin] Initialized via FIREBASE_SERVICE_ACCOUNT_JSON');
       return;
@@ -27,6 +28,7 @@ export function initFirebaseAdmin(): void {
           privateKey: env.firebasePrivateKey,
         }),
       });
+      admin.firestore().settings({ ignoreUndefinedProperties: true });
       firebaseEnabled = true;
       console.log('[Firebase Admin] Initialized via service account fields');
       return;

@@ -95,7 +95,7 @@ export async function indexPharmifyDocument(
       accessLevel: input.accessLevel,
       chunkIndex: idx++,
       content: piece,
-      embedding: embedding || undefined,
+      ...(embedding ? { embedding } : {}),
       keywords: extractKeywords(`${input.title} ${piece}`),
     };
     await setDocument('pharmifyChunks', chunk.id, chunk);
