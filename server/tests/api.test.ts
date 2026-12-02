@@ -201,4 +201,29 @@ test('SUPSA API integration checks', async (t) => {
       error: 'Uploaded file exceeds the maximum allowed size of 25MB.',
     });
   });
+
+  await t.test('CSV parser handles 5-year BPharm defaultYearOfStudy & Seeta reg number formats', async () => {
+    const { parseAndValidateStudentCsv } = await import('../src/services/csvService.js');
+    const csv =
+      'registrationNumber,fullName\n' +
+      '26/08/BPH/UG/0051,Jane Doe\n' +
+      '25/08/BPH/U/0006,John Smith\n';
+    const result = parseAndValidateStudentCsv(csv, new Set(), {
+      defaultYearOfStudy: 'Year 5',
+    });
+    assert.equal(result.validRows.length, 2);
+    assert.equal(result.validRows[0].registrationNumber, '26/08/BPH/UG/0051');
+    assert.equal(result.validRows[0].yearOfStudy, 'Year 5');
+    assert.equal(result.validRows[1].registrationNumber, '25/08/BPH/U/0006');
+  });
+
+  await t.test('GET /api/public/blog includes the 3 published pharmacy blogs', async () => {
+    const res = await fetch(`${srv.baseUrl}/api/public/blog`);
+    assert.equal(res.status, 200);
+    const blogs = (await res.json()) as Array<{ slug: string }>;
+    const slugs = new Set(blogs.map((b) => b.slug));
+    assert.ok(slugs.has('fighting-antimicrobial-resistance-in-uganda'));
+    assert.ok(slugs.has('managing-common-conditions-safely'));
+    assert.ok(slugs.has('top-free-digital-tools-every-university-pharmacy-student-should-know'));
+  });
 });

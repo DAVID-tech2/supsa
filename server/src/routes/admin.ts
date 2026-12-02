@@ -12,7 +12,7 @@ import {
 } from '../services/dataStore.js';
 import { logAdminAction, getRecentAdminLogs } from '../services/auditService.js';
 import { parseAndValidateStudentCsv } from '../services/csvService.js';
-import { hashPassword } from '../seed/initialData.js';
+import { ALL_PERMISSIONS, hashPassword } from '../seed/initialData.js';
 import { indexPharmifyDocument, removePharmifyDocument } from '../services/ragService.js';
 import type {
   Announcement,
@@ -214,14 +214,17 @@ adminRouter.post(
     const schema = z.object({
       csvText: z.string().min(5),
       dryRun: z.boolean().default(false),
+      defaultYearOfStudy: z.string().trim().optional(),
     });
-    const { csvText, dryRun } = schema.parse(req.body);
+    const { csvText, dryRun, defaultYearOfStudy } = schema.parse(req.body);
 
     const existing = await listCollection<StudentRecord>('students');
     const existingSet = new Set(
       existing.map((s) => s.registrationNumber.trim().toUpperCase())
     );
-    const result = parseAndValidateStudentCsv(csvText, existingSet);
+    const result = parseAndValidateStudentCsv(csvText, existingSet, {
+      defaultYearOfStudy,
+    });
 
     if (dryRun) {
       res.json({
@@ -1260,21 +1263,123 @@ adminRouter.put(
   })
 );
 
+adminRouter.post(
+  '/admin-accounts',
+  requireRole('super_admin'),
+  asyncHandler(async (req, res) => {
+    const schema = z.object({
+      identifier: z
+        .string()
+        .trim()
+        .min(3, 'Login ID must be at least 3 characters (e.g. SUPSA-ADMIN-0002).')
+        .max(50),
+      fullName: z.string().trim().min(2, 'Full name is required.').max(120),
+      email: z.string().trim().email().optional().or(z.literal('')),
+      password: z.string().min(6, 'Password must be at least 6 characters.').max(128),
+      role: z.enum(['admin', 'super_admin']).default('admin'),
+      permissions: z.array(z.string()).default([]),
+      mustChangePassword: z.boolean().default(false),
+    });
+
+    const parsed = schema.parse(req.body);
+    const identifier = parsed.identifier.toUpperCase();
+    const existingUsers = await listCollection<UserRecord>('users');
+    if (existingUsers.some((u) => u.identifier.trim().toUpperCase() === identifier)) {
+      throw new AppError(409, `An account with login ID "${identifier}" already exists.`);
+    }
+
+    const now = new Date().toISOString();
+    const uid = `admin-${generateId()}`;
+    const safeEmail =
+      parsed.email && parsed.email.trim()
+        ? parsed.email.trim().toLowerCase()
+        : `${identifier.toLowerCase().replace(/[^a-z0-9-]/g, '-')}@supsa.seeta.internal`;
+
+    const newAccount: UserRecord = {
+      id: uid,
+      uid,
+      identifier,
+      email: safeEmail,
+      fullName: parsed.fullName,
+      role: parsed.role,
+      memberType: 'lecturer',
+      permissions:
+        parsed.role === 'super_admin'
+          ? ALL_PERMISSIONS
+          : (parsed.permissions.filter((p) =>
+              ALL_PERMISSIONS.includes(p as Permission)
+            ) as Permission[]),
+      accountStatus: 'active',
+      mustChangePassword: parsed.mustChangePassword,
+      passwordHash: hashPassword(parsed.password),
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    await setDocument('users', newAccount.id, newAccount);
+    await logAdminAction({
+      actorUid: req.user!.uid,
+      actorName: req.user!.fullName,
+      actorRole: req.user!.role,
+      action: 'ADMIN_ACCOUNT_CREATED',
+      targetCollection: 'users',
+      targetId: newAccount.id,
+      summary: `Created ${newAccount.role} account ${newAccount.identifier} (${newAccount.fullName}) with ${newAccount.permissions.length} section permissions.`,
+    });
+
+    const { passwordHash: _ph, ...safe } = newAccount;
+    res.status(201).json(safe);
+  })
+);
+
 adminRouter.patch(
   '/admin-accounts/:id',
   requireRole('super_admin'),
   asyncHandler(async (req, res) => {
     const schema = z.object({
+      fullName: z.string().trim().min(2).max(120).optional(),
+      email: z.string().trim().email().optional(),
       role: z.enum(['student', 'lecturer', 'admin', 'super_admin']).optional(),
       permissions: z.array(z.string()).optional(),
       accountStatus: z.enum(['active', 'suspended']).optional(),
+      newPassword: z.string().min(6, 'New password must be at least 6 characters.').max(128).optional().or(z.literal('')),
+      mustChangePassword: z.boolean().optional(),
     });
     const parsed = schema.parse(req.body);
-    const updated = await updateDocument<UserRecord>('users', String(req.params.id), {
-      ...parsed,
-      permissions: parsed.permissions as Permission[] | undefined,
+    const targetId = String(req.params.id);
+    const existing = await getDocument<UserRecord>('users', targetId);
+    if (!existing) throw new AppError(404, 'Account not found.');
+
+    if (
+      targetId === req.user!.uid &&
+      (parsed.accountStatus === 'suspended' || (parsed.role && parsed.role !== 'super_admin'))
+    ) {
+      throw new AppError(400, 'You cannot suspend or demote your own Super Admin account.');
+    }
+
+    const patch: Partial<UserRecord> = {
       updatedAt: new Date().toISOString(),
-    });
+    };
+    if (parsed.fullName !== undefined) patch.fullName = parsed.fullName;
+    if (parsed.email !== undefined) patch.email = parsed.email.toLowerCase();
+    if (parsed.role !== undefined) patch.role = parsed.role;
+    if (parsed.accountStatus !== undefined) patch.accountStatus = parsed.accountStatus;
+    if (parsed.mustChangePassword !== undefined) patch.mustChangePassword = parsed.mustChangePassword;
+    if (parsed.permissions !== undefined) {
+      patch.permissions =
+        (parsed.role || existing.role) === 'super_admin'
+          ? ALL_PERMISSIONS
+          : (parsed.permissions.filter((p) =>
+              ALL_PERMISSIONS.includes(p as Permission)
+            ) as Permission[]);
+    } else if (parsed.role === 'super_admin') {
+      patch.permissions = ALL_PERMISSIONS;
+    }
+    if (parsed.newPassword && parsed.newPassword.trim()) {
+      patch.passwordHash = hashPassword(parsed.newPassword);
+    }
+
+    const updated = await updateDocument<UserRecord>('users', targetId, patch);
     if (!updated) throw new AppError(404, 'Account not found.');
     await logAdminAction({
       actorUid: req.user!.uid,
@@ -1283,10 +1388,34 @@ adminRouter.patch(
       action: 'RBAC_UPDATED',
       targetCollection: 'users',
       targetId: updated.id,
-      summary: `Updated role/permissions for ${updated.identifier} -> role=${updated.role}.`,
+      summary: `Updated role/permissions for ${updated.identifier} -> role=${updated.role}, status=${updated.accountStatus}${parsed.newPassword ? ' (password reset)' : ''}.`,
     });
     const { passwordHash: _ph, ...safe } = updated;
     res.json(safe);
+  })
+);
+
+adminRouter.delete(
+  '/admin-accounts/:id',
+  requireRole('super_admin'),
+  asyncHandler(async (req, res) => {
+    const targetId = String(req.params.id);
+    if (targetId === req.user!.uid) {
+      throw new AppError(400, 'You cannot delete your own Super Admin account.');
+    }
+    const existing = await getDocument<UserRecord>('users', targetId);
+    if (!existing) throw new AppError(404, 'Account not found.');
+    await deleteDocument('users', targetId);
+    await logAdminAction({
+      actorUid: req.user!.uid,
+      actorName: req.user!.fullName,
+      actorRole: req.user!.role,
+      action: 'ADMIN_ACCOUNT_DELETED',
+      targetCollection: 'users',
+      targetId,
+      summary: `Deleted admin account ${existing.identifier} (${existing.fullName}).`,
+    });
+    res.json({ message: `Deleted account ${existing.identifier}.` });
   })
 );
 

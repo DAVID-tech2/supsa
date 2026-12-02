@@ -121,6 +121,7 @@ export default function MembersPage() {
   // CSV state
   const fileRef = useRef<HTMLInputElement>(null);
   const [csvText, setCsvText] = useState('');
+  const [csvDefaultYear, setCsvDefaultYear] = useState('Year 1');
   const [dryRun, setDryRun] = useState<CsvDryRunResponse | null>(null);
   const [csvResult, setCsvResult] = useState<CsvImportCommitResponse | null>(null);
   const [csvLoading, setCsvLoading] = useState(false);
@@ -269,14 +270,24 @@ export default function MembersPage() {
   };
 
   const downloadTemplate = () => {
+    const sampleReg =
+      csvDefaultYear === 'Year 1'
+        ? '26/08/BPH/UG/0051'
+        : csvDefaultYear === 'Year 2'
+        ? '25/08/BPH/U/0006'
+        : csvDefaultYear === 'Year 3'
+        ? '24/08/BPH/U/0012'
+        : csvDefaultYear === 'Year 4'
+        ? '23/08/BPH/U/0018'
+        : '22/08/BPH/U/0009';
     const csv =
       'registrationNumber,fullName,program,yearOfStudy,classGroup,email,phone,membershipVerified,subscriptionStatus\n' +
-      'SU/PHARM/2026/001,Sample Pharmacy Student,Bachelor of Pharmacy,Year 1,Year 1,student@example.edu,+256700000000,true,paid\n';
+      `${sampleReg},Sample Pharmacy Student,Bachelor of Pharmacy,${csvDefaultYear},${csvDefaultYear},student@example.edu,+256700000000,true,paid\n`;
     const blob = new Blob([csv], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'supsa-students-template.csv';
+    a.download = `supsa-${csvDefaultYear.toLowerCase().replace(/\s+/g, '-')}-template.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -297,7 +308,11 @@ export default function MembersPage() {
     try {
       const res = await apiRequest<CsvDryRunResponse>('/admin/members/import-csv', {
         method: 'POST',
-        body: JSON.stringify({ csvText, dryRun: true }),
+        body: JSON.stringify({
+          csvText,
+          dryRun: true,
+          defaultYearOfStudy: csvDefaultYear,
+        }),
       });
       setDryRun(res);
       setCsvResult(null);
@@ -315,7 +330,11 @@ export default function MembersPage() {
     try {
       const res = await apiRequest<CsvImportCommitResponse>('/admin/members/import-csv', {
         method: 'POST',
-        body: JSON.stringify({ csvText, dryRun: false }),
+        body: JSON.stringify({
+          csvText,
+          dryRun: false,
+          defaultYearOfStudy: csvDefaultYear,
+        }),
       });
       setCsvResult(res);
       setDryRun(null);
@@ -584,6 +603,33 @@ export default function MembersPage() {
           </div>
 
           <div className="bg-white rounded-2xl border border-[#E2E8F0] p-6 space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#0B2241]/80 mb-1.5">
+                  Default Year of Study for This CSV (5-Year BPharm)
+                </label>
+                <select
+                  value={csvDefaultYear}
+                  onChange={(e) => {
+                    setCsvDefaultYear(e.target.value);
+                    setDryRun(null);
+                  }}
+                  className={inputCls}
+                >
+                  <option value="Year 1">Year 1 (e.g. 26/08/BPH/UG/0051)</option>
+                  <option value="Year 2">Year 2 (e.g. 25/08/BPH/U/0006)</option>
+                  <option value="Year 3">Year 3</option>
+                  <option value="Year 4">Year 4</option>
+                  <option value="Year 5">Year 5</option>
+                </select>
+              </div>
+              <p className="text-xs text-slate-500">
+                Required columns: <span className="font-mono text-[#0B2241]">registrationNumber</span>,{' '}
+                <span className="font-mono text-[#0B2241]">fullName</span>. Optional:{' '}
+                <span className="font-mono">program, yearOfStudy, classGroup, email, phone, membershipVerified, subscriptionStatus</span>. Rows without a year automatically use the selected default year.
+              </p>
+            </div>
+
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-[#0B2241]/80 mb-1.5">
                 Upload CSV File or Paste CSV Rows
@@ -705,7 +751,7 @@ export default function MembersPage() {
                 required
                 value={stuForm.registrationNumber}
                 onChange={(e) => setStuForm((f) => ({ ...f, registrationNumber: e.target.value }))}
-                placeholder="e.g. SUPSA-STU-0002"
+                placeholder="e.g. 26/08/BPH/UG/0051 or 25/08/BPH/U/0006"
                 className={`${inputCls} font-mono`}
               />
             </div>
@@ -733,6 +779,7 @@ export default function MembersPage() {
                 <option value="Year 2">Year 2</option>
                 <option value="Year 3">Year 3</option>
                 <option value="Year 4">Year 4</option>
+                <option value="Year 5">Year 5</option>
               </select>
             </div>
             <div>

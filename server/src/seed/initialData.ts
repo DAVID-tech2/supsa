@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import type {
+  BlogArticle,
   HomepageSettings,
   LeadershipMember,
   NewsArticle,
@@ -552,6 +553,125 @@ WhatsApp Contacts: +256 755 517915 and +256 779 871065.`,
 
     for (const doc of baseKnowledge) {
       await indexPharmifyDocument(doc);
+    }
+  }
+
+  // 7. Ensure core SUPSA pharmacy blog articles exist (idempotent by slug)
+  const existingBlogs = await listCollection<BlogArticle>('blogArticles');
+  const existingBlogSlugs = new Set(existingBlogs.map((b) => b.slug));
+  const nowIso = new Date().toISOString();
+  const coreBlogs: BlogArticle[] = [
+    {
+      id: 'blog-amr-uganda',
+      slug: 'fighting-antimicrobial-resistance-in-uganda',
+      title: 'Fighting Antimicrobial Resistance in Uganda',
+      excerpt:
+        'Why antimicrobial resistance (AMR) threatens everyday infections across Uganda and how pharmacy students and future pharmacists can lead rational medicine use.',
+      category: 'Public Health & Stewardship',
+      author: 'SUPSA Editorial Desk',
+      featuredImageUrl: '/assets/gallery/microscopy-lab.jpg',
+      status: 'published',
+      publishedAt: nowIso,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+      content: `Antimicrobial resistance (AMR) occurs when bacteria, viruses, fungi, and parasites evolve so that medicines previously used to treat infections no longer work effectively. In Uganda and across East Africa, AMR is one of the most urgent silent public health threats facing hospitals, community pharmacies, and rural health centres alike.
+
+Why AMR Is Growing in Uganda
+Several everyday practices accelerate resistance:
+1. Self-medication and incomplete antibiotic courses — buying partial doses of amoxicillin, ciprofloxacin, or metronidazole without a confirmed diagnosis or stopping therapy as soon as symptoms improve.
+2. Inappropriate prescribing for viral illnesses — using antibiotics for uncomplicated colds, flu, or viral sore throats where they offer zero clinical benefit.
+3. Weak infection prevention and control (IPC) — inadequate hand hygiene, contaminated surfaces, and overcrowding allow resistant organisms to spread rapidly.
+4. Unregulated antimicrobial use in livestock and agriculture — exposing communities to resistant bacteria through the food chain and environment (the One Health dimension).
+
+How Pharmacy Students and Pharmacists Make a Difference
+Under Uganda's National Action Plan on Antimicrobial Resistance (NAP-AMR) and the WHO AWaRe (Access, Watch, Reserve) classification, pharmacists are frontline antimicrobial stewards:
+- Dispensing responsibly: Counsel every patient on completing their full prescribed regimen, proper dosing intervals, and never sharing leftover antibiotics.
+- Promoting diagnostic confirmation: Encourage malaria RDTs, urine microscopy, or culture and sensitivity testing before empirical escalation whenever feasible.
+- Community health education: Through SUPSA campus campaigns and outreaches such as Kojja Health Centre IV visits, pharmacy students can demystify why antibiotics are not cure-alls for every fever or cough.
+- Championing One Health: Collaborating with medical, nursing, and veterinary students to promote clean water, vaccination, and safe medicine disposal.
+
+Every rational prescription dispensed and every patient counselled accurately helps preserve life-saving antibiotics for future generations in Uganda.`,
+    },
+    {
+      id: 'blog-managing-common-conditions-safely',
+      slug: 'managing-common-conditions-safely',
+      title: 'Managing Common Conditions Safely',
+      excerpt:
+        'Evidence-based self-care and patient counselling principles for headaches, malaria-like fevers, gastritis, coughs, and acute diarrhoea—plus red flags requiring urgent referral.',
+      category: 'Clinical Practice & Patient Safety',
+      author: 'SUPSA Clinical & Academic Committee',
+      featuredImageUrl: '/assets/gallery/kojja-outreach.jpg',
+      status: 'published',
+      publishedAt: nowIso,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+      content: `Community pharmacies and campus clinics are often the first point of contact when someone develops a headache, fever, stomach upset, cough, or mild diarrhoea. Managing these common conditions safely requires structured assessment, appropriate non-pharmacological advice, safe over-the-counter (OTC) selection, and knowing exactly when to refer.
+
+Start with a Structured Patient Assessment (WWHAM)
+Before recommending any medicine, future pharmacists should consistently ask:
+- Who is the patient? (Age, pregnancy or breastfeeding status, weight in children)
+- What are the symptoms? (Severity, exact location, associated symptoms)
+- How long have the symptoms lasted?
+- Action already taken? (Home remedies, herbal mixtures, or medicines already swallowed)
+- Medicines currently being taken? (Chronic drugs for hypertension, diabetes, HIV, or allergies)
+
+Practical Safety Checks for Everyday Conditions
+1. Fever and Body Aches: Never assume every fever is malaria without a rapid diagnostic test (RDT) or microscopy. Paracetamol should be dosed strictly by weight in children (10–15 mg/kg per dose) and never doubled through combination cold-and-flu products that also contain paracetamol.
+2. Acute Diarrhoea: The cornerstone of management is Oral Rehydration Salts (ORS) plus Zinc supplementation in children—not routine antibiotics or loperamide in bloody diarrhoea.
+3. Heartburn and Gastritis: Lifestyle guidance (avoiding late heavy meals, excess NSAIDs, and trigger foods) paired with appropriate antacids or short-course acid suppression works best, while warning patients against prolonged unsupervised NSAID use.
+4. Mild Coughs and Upper Respiratory Symptoms: Warm fluids, honey (for children above 1 year), and rest resolve most viral symptoms safely without unnecessary antibiotics.
+
+Red Flags That Require Immediate Medical Referral
+Always refer promptly when a patient presents with:
+- Persistent high fever, stiff neck, confusion, or convulsions
+- Difficulty breathing, chest pain, or wheezing
+- Blood in stool, vomit, or sputum
+- Signs of severe dehydration (sunken eyes, inability to drink, very little urine)
+- Symptoms lasting longer than 3–5 days or worsening despite initial care
+- Vulnerable patients: infants under 6 months, pregnant women with warning signs, or immunocompromised individuals
+
+Safe management of minor ailments protects patients from adverse drug reactions, drug interactions, and delayed diagnosis of serious disease.`,
+    },
+    {
+      id: 'blog-top-free-digital-tools-pharmacy-students',
+      slug: 'top-free-digital-tools-every-university-pharmacy-student-should-know',
+      title: 'Top Free Digital Tools Every University Pharmacy Student Should Know',
+      excerpt:
+        'A curated toolkit of free clinical drug references, flashcard apps, literature databases, and citation managers to excel across all five years of the Bachelor of Pharmacy.',
+      category: 'Academic & Digital Pharmacy',
+      author: 'SUPSA Academic & Innovation Desk',
+      featuredImageUrl: '/assets/gallery/classroom-presentation.jpg',
+      status: 'published',
+      publishedAt: nowIso,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+      content: `Navigating the five-year Bachelor of Pharmacy (BPharm) programme—from foundational pharmaceutics and organic chemistry in Year 1 to clinical pharmacy rotations and research projects in Years 4 and 5—requires smart study workflows. Below are reliable, free digital tools every pharmacy student should keep in their study toolkit.
+
+1. Clinical Drug References & Interaction Checkers
+- Medscape (Web & Mobile App): Free drug monographs, dosing calculators, pill identifier, and a fast multi-drug interaction checker ideal for ward rounds and case studies.
+- Drugs.com & WHO Essential Medicines List (eEML): Quick cross-checks for generic names, indications, pregnancy categories, and essential medicine listings.
+- Uganda Clinical Guidelines (UCG) PDF: Keep an offline copy on your phone and laptop alongside the SUPSA Academic Library so you always verify local first-line protocols.
+
+2. Active Recall & Pharmacology Memorisation
+- Anki (Desktop & AnkiWeb): Spaced-repetition flashcards are unmatched for mastering drug classes, mechanisms of action, side-effect profiles, and antimicrobial spectra over five years.
+- Quizlet: Great for quick group revision sessions with classmates before OSCEs and end-of-semester exams.
+
+3. Literature Search & Research Writing (Years 3–5)
+- PubMed & Google Scholar: Essential for finding peer-reviewed clinical trials, systematic reviews, and pharmacology papers for assignments and your final-year dissertation.
+- Zotero: Free reference manager that integrates with Microsoft Word and Google Docs to format Vancouver, APA, or Harvard citations automatically—saving hours during dissertation writing.
+
+4. Chemistry, Anatomy & Productivity
+- PubChem & ChemSpider: Inspect 2D/3D chemical structures, physicochemical properties, and functional groups for medicinal chemistry and pharmaceutics.
+- Notion or Google Drive: Organize lecture slides, lab reports, and timetables by semester and course unit so nothing is lost before exams.
+- Mr Supsa (SUPSA AI Assistant): Built right into this platform to help you find verified SUPSA notices, leadership contacts, policies, and authorized portal information quickly.
+
+Start with two or three of these tools this semester—consistency with Anki, Zotero, and verified clinical guidelines will pay off across every year of your pharmacy degree.`,
+    },
+  ];
+
+  for (const blog of coreBlogs) {
+    if (!existingBlogSlugs.has(blog.slug)) {
+      await setDocument('blogArticles', blog.id, blog);
     }
   }
 }
