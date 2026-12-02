@@ -14,7 +14,7 @@ export default function DocumentsAdminPage() {
   const [form, setForm] = useState({
     title: '',
     category: 'official' as 'constitution' | 'minutes' | 'report' | 'official' | 'academic',
-    visibility: 'members' as 'public' | 'members' | 'executive',
+    visibility: 'public' as OfficialDocument['visibility'],
     fileUrl: '',
     fileName: '',
     description: '',
