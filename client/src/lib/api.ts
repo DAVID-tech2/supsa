@@ -1,4 +1,33 @@
 const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api';
+const IMAGEKIT_ENDPOINT = (
+  import.meta.env.VITE_IMAGEKIT_URL_ENDPOINT || 'https://ik.imagekit.io/gnl3sp2hb'
+).replace(/\/+$/, '');
+
+export function resolveMediaUrl(url: string): string {
+  if (!url) return url;
+  if (IMAGEKIT_ENDPOINT && url.startsWith(`${IMAGEKIT_ENDPOINT}/`)) {
+    const relativePath = url.slice(IMAGEKIT_ENDPOINT.length + 1);
+    return `${API_BASE}/uploads/ik/${relativePath}`;
+  }
+  return url;
+}
+
+function normalizeResponseMediaUrls<T>(value: T): T {
+  if (typeof value === 'string') {
+    return resolveMediaUrl(value) as unknown as T;
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => normalizeResponseMediaUrls(item)) as unknown as T;
+  }
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      out[k] = normalizeResponseMediaUrls(v);
+    }
+    return out as T;
+  }
+  return value;
+}
 
 const TOKEN_STORAGE_KEY = 'supsa_auth_token';
 
@@ -55,7 +84,7 @@ export async function apiRequest<T>(
     throw new ApiError(res.status, msg);
   }
 
-  return json as T;
+  return normalizeResponseMediaUrls(json) as T;
 }
 
 export const MAX_UPLOAD_SIZE_MB = 25;
@@ -120,7 +149,7 @@ export async function uploadMediaFile(
     }
 
     return {
-      url: ikJson.url,
+      url: resolveMediaUrl(ikJson.url),
       fileName: file.name,
       provider: 'imagekit',
     };

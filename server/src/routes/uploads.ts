@@ -23,6 +23,38 @@ export const uploadsRouter = Router();
 
 uploadsRouter.use('/files', express.static(UPLOADS_DIR));
 
+// Reliable same-API proxy for ImageKit CDN assets (handles networks/ISPs that reset TLS to ik.imagekit.io)
+uploadsRouter.get(
+  '/ik/*',
+  asyncHandler(async (req, res) => {
+    if (!env.imagekitUrlEndpoint) {
+      throw new AppError(404, 'ImageKit endpoint is not configured.');
+    }
+    const rawPath = String((req.params as Record<string, string>)[0] || '').replace(/^\/+/, '');
+    if (!rawPath || rawPath.includes('..') || /^https?:\/\//i.test(rawPath)) {
+      throw new AppError(400, 'Invalid media path.');
+    }
+
+    const base = env.imagekitUrlEndpoint.replace(/\/+$/, '');
+    const targetUrl = `${base}/${rawPath}`;
+    const upstream = await fetch(targetUrl);
+    if (!upstream.ok) {
+      res.status(upstream.status).json({ error: 'Media asset not found.' });
+      return;
+    }
+
+    const contentType = upstream.headers.get('content-type') || 'application/octet-stream';
+    const contentLength = upstream.headers.get('content-length');
+    res.setHeader('Content-Type', contentType);
+    if (contentLength) res.setHeader('Content-Length', contentLength);
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+
+    const arrayBuf = await upstream.arrayBuffer();
+    res.send(Buffer.from(arrayBuf));
+  })
+);
+
 uploadsRouter.get(
   '/imagekit-auth',
   requireAuth,

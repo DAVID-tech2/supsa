@@ -173,14 +173,20 @@ export default function WebsiteSettingsPage() {
     setHomepage({ ...homepage, heroSlides: next });
   };
 
-  const addGalleryPhoto = () => {
-    if (!newGallery.imageUrl.trim() || !newGallery.title.trim()) return;
+  const addGalleryPhoto = async () => {
+    if (!newGallery.imageUrl.trim() || !newGallery.title.trim()) {
+      setFeedback({
+        type: 'error',
+        text: 'Please enter a photo title and upload an image first.',
+      });
+      return;
+    }
     const item: GalleryItem = {
       id: `gal-${Date.now()}`,
-      title: newGallery.title,
-      caption: newGallery.caption,
-      category: newGallery.category || 'Campus Life',
-      imageUrl: newGallery.imageUrl,
+      title: newGallery.title.trim(),
+      caption: newGallery.caption.trim(),
+      category: newGallery.category.trim() || 'Campus Life',
+      imageUrl: newGallery.imageUrl.trim(),
       createdAt: new Date().toISOString(),
     };
     const updated = {
@@ -189,13 +195,16 @@ export default function WebsiteSettingsPage() {
     };
     setHomepage(updated);
     setNewGallery({ title: '', caption: '', category: 'Campus Life', imageUrl: '' });
+    await saveHomepage(updated);
   };
 
-  const removeGalleryPhoto = (id: string) => {
-    setHomepage({
+  const removeGalleryPhoto = async (id: string) => {
+    const updated = {
       ...homepage,
       galleryImages: homepage.galleryImages.filter((g) => g.id !== id),
-    });
+    };
+    setHomepage(updated);
+    await saveHomepage(updated);
   };
 
   return (
@@ -559,21 +568,23 @@ export default function WebsiteSettingsPage() {
               onChange={(url) => setNewGallery((g) => ({ ...g, imageUrl: url }))}
               folder="/supsa/gallery"
             />
-            <div className="flex gap-2">
+            {newGallery.imageUrl && (
+              <div className="rounded-xl overflow-hidden border border-[#E2E8F0] max-w-xs bg-[#F8FAFC]">
+                <img
+                  src={newGallery.imageUrl}
+                  alt="Preview"
+                  className="w-full h-36 object-cover"
+                />
+              </div>
+            )}
+            <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                onClick={addGalleryPhoto}
-                className="px-4 py-2 rounded-xl bg-[#0B2241] text-white text-xs font-semibold"
-              >
-                + Add to List
-              </button>
-              <button
-                type="button"
-                onClick={() => saveHomepage(homepage)}
                 disabled={saving}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#00AEEF] text-white text-xs font-semibold"
+                onClick={addGalleryPhoto}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#00AEEF] hover:bg-[#0284C7] disabled:opacity-60 text-white text-xs font-semibold"
               >
-                <Save className="w-3.5 h-3.5" /> Publish Gallery Changes
+                <Save className="w-3.5 h-3.5" /> Add &amp; Publish Photo
               </button>
             </div>
           </div>
