@@ -1,6 +1,10 @@
 import React, { useRef, useState } from 'react';
 import { Upload, Loader2, CheckCircle2, X } from 'lucide-react';
-import { uploadMediaFile } from '../../lib/api';
+import {
+  MAX_UPLOAD_SIZE_BYTES,
+  MAX_UPLOAD_SIZE_MB,
+  uploadMediaFile,
+} from '../../lib/api';
 
 interface MediaUploadInputProps {
   label: string;
@@ -29,6 +33,14 @@ export const MediaUploadInput: React.FC<MediaUploadInputProps> = ({
     if (!file) return;
     setError(null);
     setUploadedNotice(null);
+    if (file.size > MAX_UPLOAD_SIZE_BYTES) {
+      const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
+      setError(
+        `File is too large (${sizeMb} MB). Maximum allowed size is ${MAX_UPLOAD_SIZE_MB} MB.`
+      );
+      if (fileRef.current) fileRef.current.value = '';
+      return;
+    }
     setUploading(true);
     try {
       const res = await uploadMediaFile(file, folder);
@@ -86,6 +98,11 @@ export const MediaUploadInput: React.FC<MediaUploadInputProps> = ({
           </button>
         )}
       </div>
+      {!uploadedNotice && !error && (
+        <p className="text-[11px] text-slate-500">
+          Maximum file size: {MAX_UPLOAD_SIZE_MB} MB.
+        </p>
+      )}
       {uploadedNotice && (
         <p className="inline-flex items-center gap-1 text-xs text-[#16A34A]">
           <CheckCircle2 className="w-3.5 h-3.5" /> {uploadedNotice}

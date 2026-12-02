@@ -7,6 +7,10 @@ import fs from 'node:fs';
 import type { AddressInfo } from 'node:net';
 
 process.env.SUPSA_AUTOSTART = 'false';
+process.env.FIREBASE_SERVICE_ACCOUNT_JSON = '';
+process.env.FIREBASE_PROJECT_ID = '';
+process.env.FIREBASE_CLIENT_EMAIL = '';
+process.env.FIREBASE_PRIVATE_KEY = '';
 const TEST_DB_PATH = path.join(os.tmpdir(), `supsa-test-${Date.now()}.json`);
 process.env.SUPSA_DB_FILE = TEST_DB_PATH;
 
@@ -170,5 +174,31 @@ test('SUPSA API integration checks', async (t) => {
     const json = (await res.json()) as { answer: string; sources: unknown[] };
     assert.ok(typeof json.answer === 'string' && json.answer.length > 20);
     assert.ok(Array.isArray(json.sources));
+  });
+
+  await t.test('errorHandler returns 413 for payload-too-large errors', async () => {
+    const { errorHandler } = await import('../src/middleware/errorHandler.js');
+    let statusCode = 0;
+    let body: unknown = null;
+    const mockRes = {
+      status(code: number) {
+        statusCode = code;
+        return this;
+      },
+      json(payload: unknown) {
+        body = payload;
+        return this;
+      },
+    };
+    errorHandler(
+      { type: 'entity.too.large', status: 413 },
+      {} as never,
+      mockRes as never,
+      (() => {}) as never
+    );
+    assert.equal(statusCode, 413);
+    assert.deepEqual(body, {
+      error: 'Uploaded file exceeds the maximum allowed size of 25MB.',
+    });
   });
 });

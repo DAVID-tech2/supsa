@@ -51,6 +51,8 @@ const uploadSchema = z.object({
   folder: z.string().trim().default('/supsa'),
 });
 
+const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
+
 const ALLOWED_EXTENSIONS = new Set([
   '.jpg',
   '.jpeg',
@@ -59,6 +61,8 @@ const ALLOWED_EXTENSIONS = new Set([
   '.pdf',
   '.doc',
   '.docx',
+  '.ppt',
+  '.pptx',
 ]);
 
 uploadsRouter.post(
@@ -70,7 +74,7 @@ uploadsRouter.post(
     if (!ALLOWED_EXTENSIONS.has(ext)) {
       throw new AppError(
         400,
-        'Unsupported file type. Allowed: JPG, PNG, WEBP, PDF, DOC, DOCX.'
+        'Unsupported file type. Allowed: JPG, PNG, WEBP, PDF, DOC, DOCX, PPT, PPTX.'
       );
     }
 
@@ -81,8 +85,8 @@ uploadsRouter.post(
 
     const base64Data = match[2];
     const buffer = Buffer.from(base64Data, 'base64');
-    if (buffer.length > 8 * 1024 * 1024) {
-      throw new AppError(400, 'File exceeds maximum allowed size of 8MB.');
+    if (buffer.length > MAX_UPLOAD_BYTES) {
+      throw new AppError(400, 'File exceeds maximum allowed size of 25MB.');
     }
 
     // If ImageKit is configured on the server, upload securely through ImageKit SDK

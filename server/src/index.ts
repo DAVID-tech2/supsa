@@ -34,7 +34,7 @@ export function createApp() {
       credentials: true,
     })
   );
-  app.use(express.json({ limit: '12mb' }));
+  app.use(express.json({ limit: '35mb' }));
   app.use('/api', apiLimiter);
 
   app.get('/api/health', (_req, res) => {

@@ -40,6 +40,16 @@ export function errorHandler(
     return;
   }
 
+  if (
+    typeof err === 'object' &&
+    err !== null &&
+    (('type' in err && (err as { type?: string }).type === 'entity.too.large') ||
+      ('status' in err && (err as { status?: number }).status === 413))
+  ) {
+    res.status(413).json({ error: 'Uploaded file exceeds the maximum allowed size of 25MB.' });
+    return;
+  }
+
   console.error('[SUPSA Server Error]', err);
   res.status(500).json({
     error:
