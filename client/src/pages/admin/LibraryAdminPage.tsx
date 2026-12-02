@@ -20,6 +20,7 @@ export default function LibraryAdminPage() {
     fileName: '',
     fileType: 'PDF',
     status: 'published' as 'draft' | 'published',
+    visibility: 'public' as 'public' | 'members',
   });
 
   const loadItems = async () => {
@@ -49,6 +50,7 @@ export default function LibraryAdminPage() {
       fileName: '',
       fileType: 'PDF',
       status: 'published',
+      visibility: 'public',
     });
     setModalOpen(true);
   };
@@ -64,6 +66,9 @@ export default function LibraryAdminPage() {
       fileName: item.fileName,
       fileType: item.fileType,
       status: item.status,
+      visibility:
+        item.visibility ||
+        (item.category.toLowerCase().includes('public') ? 'public' : 'members'),
     });
     setModalOpen(true);
   };
@@ -145,25 +150,38 @@ export default function LibraryAdminPage() {
                 <th className="px-4 py-3 text-left">Title</th>
                 <th className="px-4 py-3 text-left">Course Unit</th>
                 <th className="px-4 py-3 text-left">Category</th>
-                <th className="px-4 py-3 text-left">Status</th>
+                <th className="px-4 py-3 text-left">Visibility</th>
                 <th className="px-4 py-3 text-left">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F1F5F9]">
-              {items.map((item) => (
+              {items.map((item) => {
+                const isPublic =
+                  item.status === 'published' &&
+                  (item.visibility === 'public' ||
+                    (!item.visibility && item.category.toLowerCase().includes('public')));
+                const badgeLabel =
+                  item.status === 'draft'
+                    ? 'Draft'
+                    : isPublic
+                    ? 'Public + Portal'
+                    : 'Portal Only';
+                const badgeCls =
+                  item.status === 'draft'
+                    ? 'bg-slate-100 text-slate-600'
+                    : isPublic
+                    ? 'bg-emerald-50 text-[#16A34A]'
+                    : 'bg-[#F0F9FF] text-[#0284C7]';
+                return (
                 <tr key={item.id} className="hover:bg-[#F8FAFC]">
                   <td className="px-4 py-3 font-medium text-[#0B2241]">{item.title}</td>
                   <td className="px-4 py-3 font-mono text-xs text-[#0284C7]">{item.courseUnit}</td>
                   <td className="px-4 py-3 text-slate-600">{item.category}</td>
                   <td className="px-4 py-3">
                     <span
-                      className={`px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase ${
-                        item.status === 'published'
-                          ? 'bg-emerald-50 text-[#16A34A]'
-                          : 'bg-slate-100 text-slate-500'
-                      }`}
+                      className={`px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase ${badgeCls}`}
                     >
-                      {item.status}
+                      {badgeLabel}
                     </span>
                   </td>
                   <td className="px-4 py-3 flex gap-2">
@@ -181,7 +199,8 @@ export default function LibraryAdminPage() {
                     </button>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         )}
@@ -264,16 +283,28 @@ export default function LibraryAdminPage() {
                 accept=".pdf,.doc,.docx,.ppt,.pptx,image/*"
               />
               <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Status</label>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Visibility &amp; Publishing
+                </label>
                 <select
-                  value={form.status}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, status: e.target.value as 'draft' | 'published' }))
-                  }
+                  value={form.status === 'draft' ? 'draft' : form.visibility}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val === 'draft') {
+                      setForm((f) => ({ ...f, status: 'draft', visibility: 'members' }));
+                    } else {
+                      setForm((f) => ({
+                        ...f,
+                        status: 'published',
+                        visibility: val as 'public' | 'members',
+                      }));
+                    }
+                  }}
                   className="w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm bg-white"
                 >
-                  <option value="published">Published</option>
-                  <option value="draft">Draft</option>
+                  <option value="public">Public Website (Resources) &amp; Members Portal</option>
+                  <option value="members">Members Portal Only (Logged-In)</option>
+                  <option value="draft">Draft (Hidden — Admin Only)</option>
                 </select>
               </div>
               <div className="flex justify-end gap-2 pt-2">

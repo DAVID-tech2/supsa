@@ -196,7 +196,7 @@ export interface OfficialDocument {
   id: string;
   title: string;
   category: 'constitution' | 'minutes' | 'report' | 'official' | 'academic';
-  visibility: 'public' | 'members' | 'executive';
+  visibility: 'draft' | 'public' | 'members' | 'executive';
   fileUrl: string;
   fileName: string;
   description: string;
@@ -214,6 +214,7 @@ export interface LibraryResource {
   fileName: string;
   fileType: string;
   status: 'draft' | 'published';
+  visibility?: 'public' | 'members';
   uploadedByUid: string;
   uploadedByName: string;
   publishedAt?: string;

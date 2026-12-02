@@ -684,6 +684,7 @@ const librarySchema = z.object({
   fileName: z.string().trim().min(1),
   fileType: z.string().trim().default('PDF'),
   status: z.enum(['draft', 'published']).default('published'),
+  visibility: z.enum(['public', 'members']).default('members'),
 });
 
 adminRouter.post(
@@ -1156,7 +1157,7 @@ adminRouter.get(
 const documentSchema = z.object({
   title: z.string().trim().min(3),
   category: z.enum(['constitution', 'minutes', 'report', 'official', 'academic']),
-  visibility: z.enum(['public', 'members', 'executive']),
+  visibility: z.enum(['draft', 'public', 'members', 'executive']),
   fileUrl: z.string().trim().min(1),
   fileName: z.string().trim().min(1),
   description: z.string().trim().min(3),
@@ -1184,6 +1185,21 @@ adminRouter.post(
       summary: `Uploaded official document "${item.title}" (${item.visibility}).`,
     });
     res.status(201).json(item);
+  })
+);
+
+adminRouter.patch(
+  '/documents/:id',
+  requirePermission('manage_documents'),
+  asyncHandler(async (req, res) => {
+    const parsed = documentSchema.partial().parse(req.body);
+    const updated = await updateDocument<OfficialDocument>(
+      'documents',
+      String(req.params.id),
+      parsed
+    );
+    if (!updated) throw new AppError(404, 'Document not found.');
+    res.json(updated);
   })
 );
 

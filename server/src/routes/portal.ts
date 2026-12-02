@@ -256,6 +256,8 @@ const libraryUploadSchema = z.object({
   fileUrl: z.string().trim().min(1),
   fileName: z.string().trim().min(1),
   fileType: z.string().trim().default('PDF'),
+  status: z.enum(['draft', 'published']).default('published'),
+  visibility: z.enum(['public', 'members']).default('members'),
 });
 
 portalRouter.post(
@@ -278,24 +280,26 @@ portalRouter.post(
     const item: LibraryResource = {
       id: generateId(),
       ...parsed,
-      status: 'published',
       uploadedByUid: user.uid,
       uploadedByName: user.fullName,
-      publishedAt: now,
+      publishedAt: parsed.status === 'published' ? now : undefined,
       updatedAt: now,
     };
     await setDocument('libraryResources', item.id, item);
 
-    await setDocument('notifications', generateId(), {
-      id: generateId(),
-      recipientUid: 'ALL_MEMBERS',
-      title: `New Library Resource: ${item.title}`,
-      message: `${item.category} (${item.courseUnit}) added by ${user.fullName}.`,
-      type: 'library',
-      relatedId: item.id,
-      readByUids: [],
-      createdAt: now,
-    });
+    if (item.status === 'published') {
+      const nid = generateId();
+      await setDocument('notifications', nid, {
+        id: nid,
+        recipientUid: 'ALL_MEMBERS',
+        title: `New Library Resource: ${item.title}`,
+        message: `${item.category} (${item.courseUnit}) added by ${user.fullName}.`,
+        type: 'library',
+        relatedId: item.id,
+        readByUids: [],
+        createdAt: now,
+      });
+    }
 
     await logAdminAction({
       actorUid: user.uid,

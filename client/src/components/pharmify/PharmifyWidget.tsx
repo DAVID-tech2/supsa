@@ -92,7 +92,7 @@ export const PharmifyWidget: React.FC = () => {
         <div
           role="dialog"
           aria-label="Mr Supsa AI Assistant"
-          className="fixed bottom-24 right-4 sm:right-6 z-50 w-[calc(100vw-2rem)] sm:w-[400px] max-h-[75vh] flex flex-col rounded-2xl border border-[#E2E8F0] bg-white shadow-2xl overflow-hidden"
+          className="fixed bottom-36 md:bottom-24 right-4 sm:right-6 z-50 w-[calc(100vw-2rem)] sm:w-[400px] max-h-[70vh] md:max-h-[75vh] flex flex-col rounded-2xl border border-[#E2E8F0] bg-white shadow-2xl overflow-hidden"
         >
           {/* Header */}
           <div className="bg-[#0B2241] text-white px-4 py-3.5 flex items-center justify-between">
@@ -200,7 +200,7 @@ export const PharmifyWidget: React.FC = () => {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-label={open ? 'Close Mr Supsa AI Assistant' : 'Open Mr Supsa AI Assistant'}
-        className="pharmify-glow-btn fixed bottom-5 right-5 sm:bottom-6 sm:right-6 z-50 w-14 h-14 rounded-full bg-gradient-to-br from-[#FCD34D] via-[#F59E0B] to-[#B45309] text-[#0B2241] flex items-center justify-center border-2 border-[#FEF3C7] hover:scale-105 transition-transform focus:outline-none focus:ring-4 focus:ring-[#F59E0B]/40"
+        className="pharmify-glow-btn fixed bottom-20 right-4 md:bottom-6 md:right-6 z-50 w-14 h-14 rounded-full bg-gradient-to-br from-[#FCD34D] via-[#F59E0B] to-[#B45309] text-[#0B2241] flex items-center justify-center border-2 border-[#FEF3C7] hover:scale-105 transition-transform focus:outline-none focus:ring-4 focus:ring-[#F59E0B]/40"
       >
         {open ? (
           <X className="w-6 h-6 text-[#0B2241]" />

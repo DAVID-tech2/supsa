@@ -193,9 +193,14 @@ publicRouter.get(
       documents: docs
         .filter((d) => d.visibility === 'public')
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-      publicMaterials: lib.filter(
-        (l) => l.status === 'published' && l.category.toLowerCase().includes('public')
-      ),
+      publicMaterials: lib
+        .filter(
+          (l) =>
+            l.status === 'published' &&
+            (l.visibility === 'public' ||
+              (!l.visibility && l.category.toLowerCase().includes('public')))
+        )
+        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
     });
   })
 );

@@ -214,8 +214,9 @@ export default function DocumentsAdminPage() {
                     }
                     className="w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm bg-white"
                   >
-                    <option value="public">Public Website</option>
-                    <option value="members">Members Portal</option>
+                    <option value="public">Public Website (Resources) &amp; Members Portal</option>
+                    <option value="members">Members Portal Only (Logged-In)</option>
+                    <option value="draft">Draft (Hidden — Admin Only)</option>
                     <option value="executive">Executive Only</option>
                   </select>
                 </div>

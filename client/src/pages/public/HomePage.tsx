@@ -21,6 +21,7 @@ import { useSite } from '../../contexts/SiteContext';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { AvatarInitials } from '../../components/common/AvatarInitials';
 import { Reveal } from '../../components/common/Reveal';
+import { MobileAppInstallBanner } from '../../components/common/MobileAppInstallBanner';
 import { apiRequest } from '../../lib/api';
 
 function AnimatedCounter({
@@ -712,6 +713,9 @@ export const HomePage: React.FC = () => {
           </form>
         </div>
       </section>
+
+      {/* SECTION 10B: DOWNLOAD MOBILE APP (hidden inside installed standalone app) */}
+      <MobileAppInstallBanner />
     </div>
   );
 };

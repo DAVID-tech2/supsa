@@ -18,6 +18,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { apiRequest } from '../../lib/api';
 import { AvatarInitials } from '../common/AvatarInitials';
 import { PharmifyWidget } from '../pharmify/PharmifyWidget';
+import { MobileBottomNav } from './MobileBottomNav';
 import type { NotificationItem } from '../../lib/types';
 
 export default function PortalLayout() {
@@ -200,12 +201,13 @@ export default function PortalLayout() {
           </button>
         </header>
 
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+        <main className="flex-1 overflow-y-auto p-4 pb-24 sm:p-6 md:pb-8 lg:p-8">
           <Outlet />
         </main>
       </div>
 
       <PharmifyWidget />
+      <MobileBottomNav />
     </div>
   );
 }

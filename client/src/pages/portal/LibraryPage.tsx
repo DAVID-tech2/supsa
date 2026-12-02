@@ -28,6 +28,7 @@ export default function LibraryPage() {
   const [fileUrl, setFileUrl] = useState('');
   const [fileName, setFileName] = useState('');
   const [fileType, setFileType] = useState('PDF');
+  const [publishMode, setPublishMode] = useState<'public' | 'members' | 'draft'>('public');
   const [uploading, setUploading] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
@@ -68,6 +69,8 @@ export default function LibraryPage() {
           fileUrl,
           fileName: fileName || 'resource.pdf',
           fileType,
+          status: publishMode === 'draft' ? 'draft' : 'published',
+          visibility: publishMode === 'public' ? 'public' : 'members',
         }),
       });
       setFeedback({ type: 'success', text: 'Study material added to the Academic Library.' });
@@ -165,6 +168,23 @@ export default function LibraryPage() {
                 placeholder="PDF, DOCX, PPTX..."
                 className="w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#00AEEF] focus:outline-none"
               />
+            </div>
+
+            <div className="md:col-span-2">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-[#0B2241]/80 mb-1">
+                Visibility &amp; Publishing
+              </label>
+              <select
+                value={publishMode}
+                onChange={(e) =>
+                  setPublishMode(e.target.value as 'public' | 'members' | 'draft')
+                }
+                className="w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#00AEEF] focus:outline-none bg-white"
+              >
+                <option value="public">Public Website (Resources) &amp; Members Portal</option>
+                <option value="members">Members Portal Only (Logged-In)</option>
+                <option value="draft">Draft (Hidden)</option>
+              </select>
             </div>
 
             <div className="md:col-span-2">
