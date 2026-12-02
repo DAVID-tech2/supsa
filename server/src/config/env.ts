@@ -23,8 +23,8 @@ export const env = {
   imagekitPrivateKey: process.env.IMAGEKIT_PRIVATE_KEY || '',
   imagekitUrlEndpoint: process.env.IMAGEKIT_URL_ENDPOINT || '',
   geminiApiKey: process.env.GEMINI_API_KEY || '',
-  geminiModel: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
-  geminiEmbedModel: process.env.GEMINI_EMBED_MODEL || 'text-embedding-004',
+  geminiModel: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
+  geminiEmbedModel: process.env.GEMINI_EMBED_MODEL || 'gemini-embedding-001',
   groqApiKey: process.env.GROQ_API_KEY || '',
-  groqModel: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
+  groqModel: process.env.GROQ_MODEL || 'openai/gpt-oss-120b',
 };
