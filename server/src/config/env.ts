@@ -10,7 +10,7 @@ export const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
   corsOrigin: (process.env.CORS_ORIGIN || 'http://localhost:5173,http://127.0.0.1:5173')
     .split(',')
-    .map((o) => o.trim())
+    .map((o) => o.trim().replace(/\/+$/, ''))
     .filter(Boolean),
   sessionSecret:
     process.env.SESSION_SECRET ||

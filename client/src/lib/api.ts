@@ -32,14 +32,22 @@ function normalizeResponseMediaUrls<T>(value: T): T {
 const TOKEN_STORAGE_KEY = 'supsa_auth_token';
 
 export function getStoredToken(): string | null {
-  return localStorage.getItem(TOKEN_STORAGE_KEY);
+  try {
+    return localStorage.getItem(TOKEN_STORAGE_KEY);
+  } catch {
+    return null;
+  }
 }
 
 export function setStoredToken(token: string | null): void {
-  if (token) {
-    localStorage.setItem(TOKEN_STORAGE_KEY, token);
-  } else {
-    localStorage.removeItem(TOKEN_STORAGE_KEY);
+  try {
+    if (token) {
+      localStorage.setItem(TOKEN_STORAGE_KEY, token);
+    } else {
+      localStorage.removeItem(TOKEN_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage quota/privacy restrictions
   }
 }
 
@@ -55,19 +63,47 @@ export async function apiRequest<T>(
   path: string,
   options: RequestInit = {}
 ): Promise<T> {
+  const method = (options.method || 'GET').toUpperCase();
   const token = getStoredToken();
   const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
     ...(options.headers as Record<string, string> | undefined),
   };
+  if (
+    options.body !== undefined &&
+    !(options.body instanceof FormData) &&
+    !Object.keys(headers).some((k) => k.toLowerCase() === 'content-type')
+  ) {
+    headers['Content-Type'] = 'application/json';
+  }
   if (token) {
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers,
-  });
+  const maxAttempts = method === 'GET' ? 3 : 1;
+  let res: Response | null = null;
+  let lastErr: unknown = null;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      res = await fetch(`${API_BASE}${path}`, {
+        ...options,
+        method,
+        mode: 'cors',
+        credentials: 'omit',
+        headers,
+      });
+      break;
+    } catch (err) {
+      lastErr = err;
+      if (attempt < maxAttempts) {
+        await new Promise((resolve) => setTimeout(resolve, attempt * 800));
+      }
+    }
+  }
+
+  if (!res) {
+    throw lastErr instanceof Error ? lastErr : new Error('Failed to fetch');
+  }
 
   const text = await res.text();
   let json: Record<string, unknown> = {};

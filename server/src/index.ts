@@ -25,15 +25,21 @@ export function createApp() {
 
   app.use(
     helmet({
+      contentSecurityPolicy: false,
+      crossOriginOpenerPolicy: false,
       crossOriginResourcePolicy: { policy: 'cross-origin' },
     })
   );
-  app.use(
-    cors({
-      origin: env.corsOrigin,
-      credentials: true,
-    })
-  );
+  const corsOptions: cors.CorsOptions = {
+    origin: env.corsOrigin,
+    methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+    credentials: false,
+    maxAge: 86400,
+    optionsSuccessStatus: 204,
+  };
+  app.use(cors(corsOptions));
+  app.options('*', cors(corsOptions));
   app.use(express.json({ limit: '35mb' }));
   app.use('/api', apiLimiter);
 
