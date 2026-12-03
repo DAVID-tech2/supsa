@@ -1,4 +1,4 @@
-const CACHE_NAME = 'supsa-app-v2';
+const CACHE_NAME = 'supsa-app-v3';
 const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/assets/brand/icon-192.png'];
 
 self.addEventListener('install', (event) => {
